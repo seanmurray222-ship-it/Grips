@@ -196,9 +196,12 @@ td.num, th.num { text-align: right; }
 .adh { display: flex; gap: 10px; align-items: baseline; margin: 0 0 12px; }
 .adh b { font-family: var(--display); font-size: 34px; color: var(--accent); }
 .week { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.day { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.day { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .day.today { border: 2px solid var(--ink); padding: 9px 11px; }
 .dname { display: flex; flex-direction: column; line-height: 1.1; }
+button.dname { align-self: stretch; min-height: 48px; margin: -10px 0 -10px -12px; padding: 10px 0 10px 12px; border: 0; border-radius: 10px 0 0 10px; background: transparent; color: var(--ink); text-align: left; font: inherit; }
+button.dname:active { background: var(--surface-2); }
+.dgo { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 700; color: var(--accent); }
 .dname b { font-family: var(--display); font-size: 21px; }
 .dname > span { font-size: 13px; color: var(--muted); }
 .dchips, .pchips { display: flex; flex-wrap: wrap; gap: 6px; }

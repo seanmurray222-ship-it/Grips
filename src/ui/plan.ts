@@ -67,6 +67,11 @@ function chipFor(n: number, a: Activity): string {
   return `<button class="dchip${on ? " on" : ""}${ci ? " moved" : ""}" data-action="open-session" data-n="${n}" data-a="${a}" aria-label="${name}, ${dayLabel(d, n)}${desc ? ", " + desc : ""}. Open session.">${label}</button>`;
 }
 
+/** The day name on the left of a Plan row. Tapping it opens that day's checklist. */
+function dayButton(n: number, name: string, when: string): string {
+  return `<button class="dname" data-action="open-day" data-n="${n}" aria-label="${esc(name)}, ${esc(when)}. Open the day to tick off its sessions."><b>${esc(name)}</b><span>${esc(when)}</span><span class="dgo" aria-hidden="true">Open ›</span></button>`;
+}
+
 export function viewPlan(): string {
   const d = state.data, t = today();
   const e = todayEntry(d, t), n0 = activeN(d, t), st = recentStats(d, t);
@@ -93,7 +98,7 @@ export function viewPlan(): string {
           : `<p class="small muted" style="margin:4px 0 0">${rw ? "Rest week" : "Rest"}</p>`;
         if (outs.length)
           b += `<p class="small muted" style="margin:6px 0 0">${outs.map((c) => `${ACTS[c.a] ? ACTS[c.a].label : c.a} → ${dayLabel(d, c.to)}`).join(", ")}</p>`;
-        return `<li class="day${i === 0 && !e ? " today" : ""}"><div class="dname"><b>${dayLabel(d, n)}</b><span>${when}</span></div><div>${b}</div></li>`;
+        return `<li class="day${i === 0 && !e ? " today" : ""}">${dayButton(n, dayLabel(d, n), when)}<div>${b}</div></li>`;
       })
       .join("");
     const recent = d.track.days
@@ -101,14 +106,14 @@ export function viewPlan(): string {
       .reverse()
       .map((x) => {
         const its = itemsFor(d, x.n, t);
-        return `<li class="day"><div class="dname"><b>Day ${x.idx + 1}</b><span>${shortDate(x.date)}</span></div>
+        return `<li class="day">${dayButton(x.n, `Day ${x.idx + 1}`, shortDate(x.date))}
       <div>${its.length ? `<div class="dchips">${its.map((a) => chipFor(x.n, a)).join("")}</div>` : `<p class="small muted" style="margin:4px 0 0">Rest</p>`}</div></li>`;
       })
       .join("");
     body = `${programCard()}
     ${st.days ? `<p class="adh"><b>${st.planned ? Math.round((st.done / st.planned) * 100) : 100}%</b> <span class="muted">Last 7 days: ${st.days} training day${st.days === 1 ? "" : "s"} finished, ${st.done} of ${st.planned} sessions done.</span></p>` : ""}
     <h2 style="margin-top:6px">Up next</h2>
-    <p class="small muted" style="margin:-4px 0 10px">The rotation only moves forward when you finish a day, so missed days never pile up. Tap a session to see what it includes, tick it off, add a note or push it to a later day.</p>
+    <p class="small muted" style="margin:-4px 0 10px">The rotation only moves forward when you finish a day, so missed days never pile up. Tap a day to tick off its sessions, or a session to see what it includes, add a note or push it.</p>
     <ul class="week">${up}</ul>
     ${recent ? `<h2>Recent</h2><ul class="week">${recent}</ul>` : ""}`;
   }

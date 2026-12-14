@@ -53,9 +53,6 @@ export function viewSession(n: number, a: Activity, back: string): string {
         <div class="small muted">Ticked itself: you logged a session on each gripper.</div>
         ${gripLine}
       </div></div>`;
-  } else if (kind === "future") {
-    tick = `<div class="sess-done"><span class="box" aria-hidden="true"></span>
-      <div><b>Not due yet</b><div class="small muted">You can tick this off once ${dayLabel(d, n)} comes up. You can write a note now.</div></div></div>`;
   } else {
     const hint =
       a === "grip"
@@ -64,7 +61,9 @@ export function viewSession(n: number, a: Activity, back: string): string {
           : "Ticks itself when you log a session on each gripper. Trained without logging? Tap to tick it off."
         : done
           ? "Tap to undo."
-          : "Tap when you’ve finished this session.";
+          : kind === "future"
+            ? `Coming up on ${dayLabel(d, n)}. Done it early? Tap to tick it off.`
+            : "Tap when you’ve finished this session.";
     tick = `<button class="sess-done btn-reset${done ? " on" : ""}" data-action="sess-check" aria-pressed="${done}">
       <span class="box${done ? " on" : ""}" aria-hidden="true">${done ? "✓" : ""}</span>
       <div><b>${done ? "Done" : "Mark as done"}</b><div class="small muted">${hint}</div>${gripLine}</div>

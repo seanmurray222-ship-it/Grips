@@ -31,6 +31,7 @@ import { esc, gInfo, plural } from "./ui/common";
 import { viewCurve } from "./ui/curve";
 import { viewLog } from "./ui/log";
 import { viewPlan } from "./ui/plan";
+import { viewDay } from "./ui/day";
 import { viewSession } from "./ui/session";
 import { viewSettings } from "./ui/settings";
 import { T, closeTimer, onVisible, openTimer, setRerender, stepWeight, tDrop, tSave, tSkip, tStart } from "./ui/timer";
@@ -52,8 +53,10 @@ function render() {
     return;
   }
   const v = state.session
-    ? viewSession(state.session.n, state.session.a, state.view === "today" ? "Today" : "Plan")
-    : state.view === "log" ? viewLog() : state.view === "curve" ? viewCurve() : state.view === "plan" ? viewPlan() : state.view === "settings" ? viewSettings() : viewToday();
+    ? viewSession(state.session.n, state.session.a, state.dayView !== null ? plan.dayLabel(D(), state.dayView) : state.view === "today" ? "Today" : "Plan")
+    : state.dayView !== null
+      ? viewDay(state.dayView)
+      : state.view === "log" ? viewLog() : state.view === "curve" ? viewCurve() : state.view === "plan" ? viewPlan() : state.view === "settings" ? viewSettings() : viewToday();
   app.innerHTML = top + v;
   updateTabs();
 }
@@ -111,7 +114,7 @@ async function doImport(file: File) {
     state.hand = "LH";
     state.editPlan = state.editProgram = state.showForm = false;
     state.editSession = null;
-    state.session = null;
+    closePages();
     render();
     notify(`Imported ${plural(parsed.sessions.length, "session")}, ${plural(parsed.track.days.length, "finished training day")} and your rotation.`);
   }, cur > 0);
@@ -139,9 +142,25 @@ function flushNote() {
   state.data.track = plan.setNote(D(), n, a, text);
   void saveTrack().then(() => setNoteStatus(state.error ? "" : "Saved"));
 }
+/*
+ * Page stack: tab list → (day page) → (session page). Each page pushes a history entry so the
+ * back gesture steps out one page at a time.
+ */
+let dayScrollY = 0;
+let ignorePop = false;
+const pageDepth = () => (state.session ? 1 : 0) + (state.dayView !== null ? 1 : 0);
+/** Step history back by `k` of our own entries without the popstate handler closing anything else. */
+function popOwn(k: number) {
+  if (k > 0 && history.state && history.state.og) {
+    ignorePop = true;
+    history.go(-k);
+  }
+}
+
 function openSession(n: number, a: Activity) {
   flushNote();
-  listScrollY = window.scrollY;
+  if (state.dayView !== null) dayScrollY = window.scrollY;
+  else listScrollY = window.scrollY;
   state.session = { n, a };
   state.editGuide = false;
   history.pushState({ og: "session" }, "");
@@ -154,15 +173,44 @@ function closeSession(viaHistory = false) {
   if (!state.session) return;
   state.session = null;
   state.editGuide = false;
-  if (!viaHistory && history.state && history.state.og === "session") history.back();
+  if (!viaHistory) popOwn(1);
+  render();
+  window.scrollTo(0, state.dayView !== null ? dayScrollY : listScrollY);
+}
+function openDay(n: number) {
+  flushNote();
+  listScrollY = window.scrollY;
+  state.dayView = n;
+  history.pushState({ og: "day" }, "");
+  render();
+  window.scrollTo(0, 0);
+}
+function closeDay(viaHistory = false) {
+  if (state.dayView === null) return;
+  state.dayView = null;
+  if (!viaHistory) popOwn(1);
   render();
   window.scrollTo(0, listScrollY);
 }
+/** Close every open page (used when switching tabs or importing). */
+function closePages() {
+  flushNote();
+  const k = pageDepth();
+  state.session = null;
+  state.dayView = null;
+  state.editGuide = false;
+  popOwn(k);
+}
 window.addEventListener("popstate", () => {
+  if (ignorePop) {
+    ignorePop = false;
+    return;
+  }
   if (state.session) closeSession(true);
+  else if (state.dayView !== null) closeDay(true);
 });
-// A reload keeps the history entry but not the open page; drop the marker so Back behaves normally.
-if (history.state && history.state.og === "session") history.replaceState(null, "");
+// A reload keeps the history entries but not the open pages; drop the marker so Back behaves normally.
+if (history.state && history.state.og) history.replaceState(null, "");
 
 /* ---------- Events ---------- */
 document.addEventListener("click", (e) => {
@@ -171,7 +219,7 @@ document.addEventListener("click", (e) => {
   if (target.id === "askCancel" || target.id === "ask") return closeAsk(false);
   const tab = target.closest<HTMLButtonElement>(".tabs button");
   if (tab) {
-    if (state.session) closeSession();
+    closePages();
     state.view = tab.dataset.view as View;
     state.showForm = false;
     state.editSession = null;
@@ -214,6 +262,11 @@ document.addEventListener("click", (e) => {
       return;
     case "sess-close":
       return closeSession();
+    case "open-day":
+      if (Number.isFinite(n)) openDay(n);
+      return;
+    case "day-close":
+      return closeDay();
     case "sess-check":
       if (state.session) setTrack(plan.toggleCheck(D(), state.session.n, state.session.a));
       return;

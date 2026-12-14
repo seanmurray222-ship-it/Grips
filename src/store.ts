@@ -31,6 +31,8 @@ export const state = {
   editGuide: false,
   /** The open session page, or null. It sits on top of whichever tab opened it. */
   session: null as null | { n: number; a: Activity },
+  /** Training day whose checklist page is open (from Plan), or null. */
+  dayView: null as null | number,
 };
 
 export const today = () => todayStr();

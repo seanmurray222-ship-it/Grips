@@ -36,9 +36,10 @@ function itemActions(n: number, a: Activity): string {
 
 /**
  * One checklist row. The box ticks it off in one tap; the rest of the row opens the session page
- * (what it includes, the done tick and a note).
+ * (what it includes, the done tick and a note). `move` adds the push / move back links, which only
+ * make sense on a day that isn't finished.
  */
-function planItem(n: number, a: Activity, interactive: boolean): string {
+export function planItem(n: number, a: Activity, move: boolean): string {
   const d = state.data, t = today();
   const on = isDoneN(d, n, a, t);
   const note = noteFor(d, n, a);
@@ -57,14 +58,14 @@ function planItem(n: number, a: Activity, interactive: boolean): string {
     detail = `<span class="ck-d">${ACTS[climbFor(d, n, a)].desc}</span>`;
   }
   const box =
-    interactive && !auto
+    !auto
       ? `<button class="box${on ? " on" : ""}" data-action="check" data-n="${n}" data-a="${a}" aria-pressed="${on}" aria-label="${on ? "Unmark" : "Mark"} ${label} done">${on ? "✓" : ""}</button>`
       : `<span class="box${on ? " on" : ""}" aria-hidden="true">${on ? "✓" : ""}</span>`;
   const open = `<button class="ck-open" data-action="open-session" data-n="${n}" data-a="${a}" aria-label="${label}${on ? ", done" : ""}${note ? ", has a note" : ""}. Open session details and notes.">
       <span class="ck-text"><span class="ck-l">${label}</span>${detail}${notePreview}</span>
       <span class="ck-go" aria-hidden="true">›</span>
     </button>`;
-  return `<li class="ck">${box}<div>${open}${interactive ? itemActions(n, a) : ""}</div></li>`;
+  return `<li class="ck">${box}<div>${open}${move ? itemActions(n, a) : ""}</div></li>`;
 }
 
 function todayPlanCard(): string {

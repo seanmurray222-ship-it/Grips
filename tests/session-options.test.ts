@@ -126,3 +126,18 @@ describe("climbing type", () => {
     expect(t.climb).toEqual({ n2: { open: "outdoor" } });
   });
 });
+
+describe("ticking a day ahead of time", () => {
+  it("keeps an early tick when the day comes up and counts it when finished", () => {
+    let d = data();
+    d = withTrack(d, toggleCheck(d, 2, "grip")); // Day 3, two days ahead
+    d = withTrack(d, toggleCheck(d, 2, "cardio"));
+    expect(isDoneN(d, 2, "cardio", T)).toBe(true);
+    d = withTrack(d, finishDay(d, "2026-11-01"));
+    d = withTrack(d, finishDay(d, "2026-11-02"));
+    expect(isDoneN(d, 2, "grip", "2026-11-03")).toBe(true);
+    d = withTrack(d, finishDay(d, "2026-11-03"));
+    const st = recentStats(d, "2026-11-03");
+    expect(st.done).toBe(2); // Day 3's grip and cardio; Days 1 and 2 had nothing ticked
+  });
+});
